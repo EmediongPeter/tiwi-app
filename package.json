@@ -1,5 +1,5 @@
 {
-  "name": "TIWI PROTOCOL",
+  "name": "tiwi-protocol",
   "private": true,
   "scripts": {
     "build": "turbo run build",
