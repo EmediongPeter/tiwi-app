@@ -12,6 +12,10 @@
   },
   "dependencies": {
     "@repo/ui": "workspace:*",
+    "@tiwi/swap": "workspace:*",
+    "@tiwi/types": "workspace:*",
+    "@tiwi/utils": "workspace:*",
+    "install": "^0.13.0",
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.1.0"

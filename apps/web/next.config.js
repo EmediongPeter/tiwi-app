@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {};
+const nextConfig = {
+    transpilePackages: ['@repo/ui', '@tiwi/swap'],
+};
 
 export default nextConfig;

@@ -4,16 +4,36 @@
     "declaration": true,
     "declarationMap": true,
     "esModuleInterop": true,
-    "incremental": false,
+    "incremental": true,
+    "composite": false,
     "isolatedModules": true,
-    "lib": ["es2022", "DOM", "DOM.Iterable"],
-    "module": "NodeNext",
+    "lib": [
+      "es2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
     "moduleDetection": "force",
-    "moduleResolution": "NodeNext",
+    "moduleResolution": "Node",
     "noUncheckedIndexedAccess": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "strict": true,
-    "target": "ES2022"
+    "target": "ES2022",
+    "baseUrl": ".",
+    "paths": {
+      "@tiwi/swap": [
+        "packages/swap/src"
+      ],
+      "@tiwi/types": [
+        "packages/types/src"
+      ],
+      "@tiwi/utils": [
+        "packages/utils/src"
+      ],
+      "@repo/ui": [
+        "packages/ui/src"
+      ]
+    }
   }
 }
