@@ -1,31 +1,38 @@
+// apps/web/app/api/v1/swap/quote/route.ts
 import { NextRequest } from 'next/server';
-import { SwapService } from '@tiwi/swap';
 import { successResponse, errorResponse } from '@/lib/api/response';
-import type { QuoteRequest } from '@tiwi/types';
-import { getUserId } from '@/lib/api/middleware-helpers';
+import { QuoteService } from '@tiwi/swap';
+import { QuoteRequestSchema } from '@tiwi/types';
+import { normalizeSlippage, normalizeChain } from '@tiwi/utils';
 
 export async function POST(request: NextRequest) {
   try {
-    // const userId = getUserId(request);
-    // if (!userId) {
-    //   return errorResponse(new Error('Unauthorized'), 401);
-    // }
-
-    const body = await request.json() as QuoteRequest;
-
-    if (!body.fromChain || !body.toChain || !body.fromToken || !body.toToken || !body.amount) {
-      return errorResponse(
-        new Error('Missing required fields: fromChain, toChain, fromToken, toToken, amount'),
-        400
-      );
+    const body = await request.json();
+    const parsed = QuoteRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return errorResponse(new Error('Invalid request: ' + parsed.error.message), 400);
     }
+    const req = parsed.data;
 
-    const swapService = new SwapService();
-    const quote = await swapService.getQuote(body);
+    // Normalize fields for adapters:
+    const slippage = normalizeSlippage(req.slippage); // decimal e.g. 0.005
+    const fromChain = normalizeChain(req.fromChain);
+    const toChain = normalizeChain(req.toChain);
 
+    // Prepare adapter-agnostic request. Use domain-level QuoteRequest type
+    const serviceRequest = {
+      ...req,
+      slippage,
+      fromChain,
+      toChain,
+    };
+
+    const quoteService = new QuoteService();
+    const quote = await quoteService.getQuote(serviceRequest);
+
+    // Optionally: normalize LiFi response to a Quote DTO before returning
     return successResponse(quote);
-
-  } catch (error) {
-    return errorResponse(error instanceof Error ? error : new Error('Unknown error'));
+  } catch (err) {
+    return errorResponse(err instanceof Error ? err : new Error('Unknown error'));
   }
 }

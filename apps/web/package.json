@@ -11,6 +11,7 @@
     "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@lifi/sdk": "^3.13.2",
     "@repo/ui": "workspace:*",
     "@tiwi/swap": "workspace:*",
     "@tiwi/types": "workspace:*",

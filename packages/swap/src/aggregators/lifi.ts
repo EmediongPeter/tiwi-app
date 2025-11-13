@@ -1,7 +1,7 @@
-import { createConfig, getQuote as lifiGetQuote, getRoutes as lifiGetRoutes, ChainId, CoinKey, } from '@lifi/sdk';
+import { createConfig, getQuote as lifiGetQuote, getRoutes as lifiGetRoutes, CoinKey } from '@lifi/sdk';
 import { findDefaultToken, } from '@lifi/data-types'
-import { BlockchainError } from "@tiwi/utils";
-import { QuoteRequest, RouteRequest } from '@tiwi/types';
+import { BlockchainError, normalizeChain, normalizeSlippage } from "@tiwi/utils";
+import { NormalizedRoute, QuoteRequest, RouteRequest } from '@tiwi/types';
 /**
  * Li.Fi SDK adapter
  * Docs: https://docs.li.fi/
@@ -30,28 +30,29 @@ export class LifiAdapter {
     async getQuote({
         fromToken,
         toToken,
-        amount,
+        fromAmount,
         slippage = 0.5,
         fromAddress,
         fromChain,
         toChain,
     }: QuoteRequest) {
         try {
-            const quote = await lifiGetQuote({
+            const res = await lifiGetQuote({
                 fromAddress,
                 fromChain,
                 toChain,
                 fromToken,
                 toToken,
-                fromAmount: amount,
+                fromAmount,
 
                 slippage,
                 // fee: 0.03, TODO:
                 order: "RECOMMENDED",
             });
 
-            console.log("🚀 ~ LifiAdapter ~ getQuote ~ quote:", quote)
-            return quote
+            console.log("🚀 ~ LifiAdapter ~ getQuote ~ quote:", res)
+
+            return res
         } catch (error) {
             console.log("🚀 ~ LifiAdapter ~ getQuote ~ error:", error)
             throw new BlockchainError(
@@ -69,63 +70,118 @@ export class LifiAdapter {
      * @dev slippage is the slippage tolerance
      * @dev fromChainId and toChainId are the chains to swap on. E.g USDT on BSC to BNB on BSC
      */
-    async getRoutes/*getSwapTransaction*/({
-        fromAddress,
-        toAddress,
-        fromChainId,
-        toChainId,
-        fromTokenAddress,
-        toTokenAddress,
-        amount,
-        slippage = 0.5
-    }: RouteRequest) {
-        console.log("🚀 ~ LiFiAdapter ~ getSwapTransaction", { fromAddress, toAddress, fromChainId, toChainId, fromTokenAddress, toTokenAddress, amount, slippage })
+    /**
+    * Get the best route for a swap using LiFi's route finding logic.
+    * Handles chain symbol normalization and validation.
+    */
+    async getRoutes(request: RouteRequest) {
+        const {
+            fromChain: fromChainInput,
+            toChain: toChainInput,
+            fromToken,
+            toToken,
+            fromAddress,
+            toAddress = fromAddress, // default toAddress to fromAddress if not provided
+            fromAmount,
+            slippage,
+            order = 'RECOMMENDED',
+            integrator,
+            referrer,
+            fee,
+        } = request;
 
         try {
-            const { routes } = await lifiGetRoutes({
-                toAddress,
+            // **Step 1: Normalize chains**
+            // User sends 'BSC' or 56, we convert to ChainId
+            const fromChain = normalizeChain(fromChainInput);
+            const toChain = normalizeChain(toChainInput);
+
+            // Validate: ensure they are not null/undefined (normalizeChain throws if invalid, but be explicit)
+            if (fromChain == null || toChain == null) {
+                throw new Error('Invalid fromChain or toChain');
+            }
+
+            // **Step 2: Normalize slippage**
+            const normalizedSlippage = normalizeSlippage(slippage);
+
+            // **Step 3: Build LiFi-compatible request**
+            const lifiRequest = {
+                fromChainId: fromChain,
+                toChainId: toChain,
+                fromTokenAddress: fromToken as CoinKey,
+                toTokenAddress: toToken as CoinKey,
+                fromAmount,
                 fromAddress,
-                fromChainId,
-                toChainId,
-                fromTokenAddress: findDefaultToken(fromTokenAddress, fromChainId).address, /*TODO: get from default token findDefaultToken(CoinKey.USDC, ChainId.OPT).address*/
-                toTokenAddress: findDefaultToken(toTokenAddress, toChainId).address,
-                fromAmount: amount,
-                options: {
-                    slippage: slippage / 100,
-                    order: 'RECOMMENDED',
-                    // fee: 0.03,
-                },
-            });
-            console.log("🚀 ~ LiFiAdapter ~ getSwapTransaction ~ routes:", routes)
-
-            if (!routes?.length) {
-                throw new BlockchainError('No LiFi routes available');
-            }
-
-            // Prepare the first step's transaction request
-            const route = routes[0];
-            if (!route) {
-                throw new BlockchainError('No LiFi routes available');
-            }
-            const step = route.steps?.[0];
-            console.log("🚀 ~ LiFiAdapter ~ getSwapTransaction ~ step:", step)
-            const { transactionRequest } = step || {};
-            console.log("🚀 ~ LiFiAdapter ~ getSwapTransaction ~ transactionRequest:", transactionRequest)
-            if (!transactionRequest?.to || !transactionRequest?.data) {
-                throw new BlockchainError('Invalid LiFi transaction request');
-            }
-
-            return {
-                to: transactionRequest.to,
-                data: transactionRequest.data,
-                value: (transactionRequest.value ?? '0').toString(),
-                gas: transactionRequest.gasLimit ? transactionRequest.gasLimit.toString() : undefined,
-                gasPrice: (transactionRequest.gasPrice as string) || undefined,
+                toAddress,
+                order: (order || 'RECOMMENDED') as 'RECOMMENDED' | 'FASTEST' | 'CHEAPEST',
+                // Optional parameters
+                // TODO: Come back and revisit this. Also check lifi's implementation of fees and also the `getRelayerQuote`
+                // ...(normalizedSlippage !== undefined && {
+                //   options: {
+                //     slippage: normalizedSlippage,
+                //     ...(integrator && { integrator }),
+                //     ...(referrer && { referrer }),
+                //     ...(typeof fee === 'number' && { fee }),
+                //   },
+                // }),
             };
+
+            console.log('🚀 ~ LifiAdapter ~ getRoutes request:', lifiRequest);
+
+            // **Step 4: Call LiFi SDK**
+            const response = await lifiGetRoutes(lifiRequest);
+
+            console.log('🚀 ~ LifiAdapter ~ getRoutes response:', response);
+
+            if (!response || !response.routes || response.routes.length === 0) {
+                throw new BlockchainError('No routes available from LiFi');
+            }
+
+            if (!response?.routes?.length) {
+                throw new BlockchainError('No routes available from LiFi');
+            }
+
+            const route = response.routes[0];
+            if (
+                !route?.fromAmount ||
+                !route?.fromToken ||
+                !route?.toToken ||
+                !route?.steps?.[0]?.toolDetails ||
+                !route?.steps[0].estimate
+            ) {
+                throw new BlockchainError('Malformed LiFi route response: missing essential fields');
+            }
+            const normalized: NormalizedRoute = {
+                route: route,
+                fromToken: {
+                    amount: route?.fromAmount || '0',
+                    amountUSD: route?.fromAmountUSD,
+                    decimals: route?.fromToken.decimals,
+                    symbol: route?.fromToken.symbol,
+                },
+                toToken: {
+                    amount: route?.toAmount || '0', // rounded to 6 dp
+                    amountUSD: route?.toAmountUSD, // rounded to 2 dp
+                    symbol: route?.toToken.symbol,
+                },
+                aggregator: {
+                    name: route?.steps[0]?.toolDetails.name || '',
+                    logo: route?.steps[0]?.toolDetails.logoURI || '',
+                },
+                lifiFees: route?.steps[0]?.estimate.feeCosts?.[0]?.amountUSD || '',
+                gasCosts: route?.steps[0]?.estimate.feeCosts?.[0]?.amountUSD || '', // to be divided by 1e18
+            };
+
+            return normalized;  // or return response to get all routes
         } catch (error) {
+            console.error('🚀 ~ LifiAdapter ~ getRoutes ~ error:', error);
             throw new BlockchainError(
-                `Failed to get LiFi swap transaction: ${error instanceof Error ? error.message : 'Unknown error'}`
+                `Failed to get LiFi routes: ${error instanceof Error ? error.message : 'Unknown error'}`
             );
         }
     }
+    async executeQoute() {
+    }
+
+    async executeRoute() { }
 }

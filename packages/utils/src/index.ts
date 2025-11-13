@@ -14,6 +14,8 @@ export {
   toWei,
 } from './format';
 
+export {normalizeChain, normalizeSlippage} from './normalize'
+
 // Error classes
 export * from './errors';
 export {

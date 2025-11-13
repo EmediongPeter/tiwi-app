@@ -1,1 +1,2 @@
-export { SwapService } from './swap/swap.service';
+export { SwapService } from './swap';
+export {QuoteService} from './quote'

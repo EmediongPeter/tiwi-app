@@ -75,7 +75,7 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
           userAddress: walletAddress || '',
         }),
       });
-      console.log("🚀 ~ SwapInterface ~ amountWei:", amountWei)
+      console.log("🚀 ~ SwapInterface ~ response:", response)
 
       if (!response.ok) {
         const errorData = await response.json();

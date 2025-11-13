@@ -2,7 +2,6 @@
   "name": "@tiwi/utils",
   "version": "0.1.0",
   "private": true,
-  
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -12,11 +11,13 @@
     }
   },
   "scripts": {
+    "dev": "tsc -w -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@lifi/sdk": "^3.13.2",
     "@tiwi/types": "workspace:*"
   },
   "devDependencies": {
@@ -27,4 +28,3 @@
     "typescript": "5.9.2"
   }
 }
-

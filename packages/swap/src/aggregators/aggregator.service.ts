@@ -1,24 +1,24 @@
 import { BlockchainError } from "@tiwi/utils";
-import { QuoteRequest } from "@tiwi/types";
+import { QuoteRequest, RouteRequest } from "@tiwi/types";
 import { LifiAdapter } from "./lifi";
 
 export class AggregatorService {
     /**
-  * Get best quote from all available aggregators
+  * Get best route from all available aggregators
   */
     async getBestQuote(request: QuoteRequest)
     // :  Promise<QuoteResponse & { source: string }> 
     {
         const { fromChain, toChain } = request;
 
-        // For Phase 1, only same-chain swaps
-        if (fromChain !== toChain) {
-            throw new Error('Cross-chain swaps not yet implemented');
-        }
+        // // For Phase 1, only same-chain swaps
+        // if (fromChain !== toChain) {
+        //     throw new Error('Cross-chain swaps not yet implemented');
+        // }
 
-        // const quotes: Array<QuoteResponse & { source: string }> = [];
+        // // const quotes: Array<QuoteResponse & { source: string }> = [];
 
-        // Try LiFi
+        // // Try LiFi
         try {
             const lifi = new LifiAdapter();
             const quote = await lifi.getQuote(request);
@@ -36,5 +36,15 @@ export class AggregatorService {
         // return bestQuote
     }
 
-    async getRoutes(){}
+    async getBestRoute(request: RouteRequest) {
+        try {
+            // For now, just use LiFi. Later, compare multiple aggregators.
+            const lifi = new LifiAdapter();
+            const quote = await lifi.getRoutes(request);
+
+            return quote
+        } catch (error) {
+            console.warn('LiFi quote failed:', error);
+        }
+    }
 }
