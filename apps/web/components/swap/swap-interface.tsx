@@ -10,7 +10,7 @@ import { createWalletClient, http } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { optimism } from 'viem/chains'
 import { amountToSmallestUnit } from '@tiwi/utils';
-import { useAccount } from 'wagmi';
+import { useAccount, useConnect, useDisconnect } from 'wagmi';
 
 interface SwapInterfaceProps {
   walletAddress?: string;
@@ -19,6 +19,8 @@ interface SwapInterfaceProps {
 export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
   const { state, dispatch } = useSwapContext();
   const { status } = useAccount()
+  const { connectors } = useConnect();
+  const { disconnect } = useDisconnect();
 
   // Local UI states
   const [localToAmount, setLocalToAmount] = useState('');
@@ -123,25 +125,26 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
       ? (parseFloat(normalizedRoute.toToken.amount) / parseFloat(fromAmount)).toFixed(6)
       : null;
 
-  return (
-    <div className="swap-container">
-      <div className="swap-card">
-        {/* Header */}
-        <div className="swap-header">
-          <h2>Swap</h2>
-          <button
-            className="settings-button"
-            onClick={() => setShowSettings(!showSettings)}
-            aria-label="Settings"
-          >
-            ⚙️
-          </button>
-        </div>
+  const handleWalletClick = () => {
+    if (status === 'connected') {
+      disconnect();
+    } else {
+      // Open wallet connection - the ConnectWallet component from providers will handle this
+    }
+  };
 
-        {/* Quick status */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-          <small>Slippage: {state.slippage ?? 0.5}%</small>
-          <small>{loading ? 'Fetching route…' : 'Ready'}</small>
+  return (
+    <div className="swap-wrapper">
+      <div className="swap-widget">
+        {/* Header with Connect Wallet Button */}
+        <div className="widget-header">
+          <div className="header-top">
+            <h2 className="widget-title">Exchange</h2>
+            <button className="connect-wallet-btn" onClick={handleWalletClick}>
+              {status === 'connected' ? 'Disconnect' : 'Connect wallet'}
+              <span className="wallet-icon">📱</span>
+            </button>
+          </div>
         </div>
 
         {/* Settings Panel */}
@@ -153,7 +156,7 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
                 {[0.1, 0.5, 1.0].map((val) => (
                   <button
                     key={val}
-                    className={state.slippage === val ? 'active' : ''}
+                    className={`slippage-btn ${state.slippage === val ? 'active' : ''}`}
                     onClick={() => handleSlippageSelect(val)}
                   >
                     {val}%
@@ -167,6 +170,7 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
                   max="50"
                   step="0.1"
                   placeholder="Custom"
+                  className="slippage-input"
                 />
               </div>
             </div>
@@ -174,38 +178,24 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
         )}
 
         {/* From Token Input */}
-        <div className="token-input">
-          <div className="token-input-header">
-            <span className="label">Sell</span>
-            {fromToken?.balance && (
-              <span className="balance">
-                Balance: {parseFloat(fromToken.balance).toFixed(4)}
-              </span>
-            )}
-          </div>
-          <div className="token-input-body">
-            <div className="amount-section">
+        <div className="token-input-section">
+          <label className="section-label">From</label>
+          <div className="token-input-box">
+            <div className="token-selector-group">
+              <button className="chain-token-selector">
+                <span className="placeholder-text">Select chain and token</span>
+                <span className="selector-icon">⬇</span>
+              </button>
+            </div>
+            <div className="amount-input-group">
               <input
                 type="number"
                 value={fromAmount}
                 onChange={(e) => handleFromAmountChange(e.target.value)}
                 placeholder="0"
-                className="amount-input"
+                className="amount-input-field"
               />
-              <div className="currency-value">{fromAmount ? formatCurrency(fromAmount) : '$0.00'}</div>
-            </div>
-            <div className="token-selector">
-              <button
-                className="token-button"
-                onClick={() =>
-                  dispatch({
-                    type: 'setFromToken',
-                    payload: fromToken,
-                  })
-                }
-              >
-                {fromToken?.symbol ?? 'TOKEN'} ▼
-              </button>
+              <div className="currency-display">{fromAmount ? formatCurrency(fromAmount) : '$0.00'}</div>
             </div>
           </div>
           {fromToken?.balance && (
@@ -218,9 +208,9 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
         </div>
 
         {/* Swap Direction Button */}
-        <div className="swap-direction">
+        <div className="swap-direction-container">
           <button
-            className="swap-button"
+            className="swap-toggle-btn"
             onClick={() => {
               const a = state.fromToken;
               const b = state.toToken;
@@ -231,43 +221,43 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
               setIsTypingTo(false);
             }}
             aria-label="Switch tokens"
+            title="Swap tokens"
           >
             ⇅
           </button>
         </div>
 
         {/* To Token Input */}
-        <div className="token-input">
-          <div className="token-input-header">
-            <span className="label">Buy</span>
-            {toToken?.balance && (
-              <span className="balance">{parseFloat(toToken.balance).toFixed(4)}</span>
-            )}
-          </div>
-          <div className="token-input-body">
-            <div className="amount-section">
+        <div className="token-input-section">
+          <label className="section-label">To</label>
+          <div className="token-input-box">
+            <div className="token-selector-group">
+              <button className="chain-token-selector">
+                <span className="placeholder-text">Select chain and token</span>
+                <span className="selector-icon">⬇</span>
+              </button>
+            </div>
+            <div className="amount-input-group">
               <input
                 type="number"
                 value={computedToAmount}
                 onChange={(e) => handleToAmountChange(e.target.value)}
                 placeholder="0"
-                className="amount-input"
+                className="amount-input-field"
                 disabled={loading}
               />
-              <div className="currency-value">{computedToAmount ? formatCurrency(computedToAmount) : '$0.00'}</div>
+              <div className="currency-display">{computedToAmount ? formatCurrency(computedToAmount) : '$0.00'}</div>
             </div>
-            <div className="token-selector">
-              <button
-                className="token-button"
-                onClick={() =>
-                  dispatch({
-                    type: 'setToToken',
-                    payload: toToken,
-                  })
-                }
-              >
-                {toToken?.symbol ?? 'TOKEN'} ▼
-              </button>
+          </div>
+        </div>
+
+        {/* Send Amount Section */}
+        <div className="send-section">
+          <label className="send-label">Send</label>
+          <div className="send-amount-box">
+            <div className="send-display">
+              <span className="send-amount">{fromAmount || '0'}</span>
+              <span className="send-currency">${fromAmount ? formatCurrency(fromAmount) : '0.00'}</span>
             </div>
           </div>
         </div>
@@ -315,19 +305,19 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
 
         {/* Action Button */}
         <button
-          className="swap-action-button"
+          className="action-button"
           disabled={!fromAmount || loading || !normalizedRoute || parseFloat(fromAmount) <= 0}
         >
           {loading
             ? 'Fetching quote...'
             : status !== 'connected'
               ? 'Connect Wallet'
-              : 'Swap'}
+              : 'Send'}
         </button>
 
-        {/* Info Text */}
-        <div className="info-text">
-          Buy and sell crypto on multiple networks including Ethereum, BSC, and Polygon.
+        {/* Powered by LI.FI Footer */}
+        <div className="widget-footer">
+          Powered by LI.FI
         </div>
       </div>
 
@@ -340,45 +330,61 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
       </div>
 
       <style jsx>{`
-        .swap-container {
-          max-width: 480px;
+        .swap-wrapper {
+          max-width: 520px;
           margin: 2rem auto;
           padding: 0 1rem;
         }
 
-        .swap-card {
-          background: var(--background);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 20px;
+        .swap-widget {
+          background: #1a1a1a;
+          border-radius: 16px;
           padding: 24px;
-          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
         }
 
-        .swap-header {
+        .widget-header {
+          margin-bottom: 24px;
+        }
+
+        .header-top {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 20px;
+          gap: 16px;
         }
 
-        .swap-header h2 {
-          font-size: 24px;
-          font-weight: 600;
+        .widget-title {
+          font-size: 28px;
+          font-weight: 700;
           margin: 0;
+          color: #ffffff;
+          letter-spacing: -0.5px;
         }
 
-        .settings-button {
-          background: transparent;
+        .connect-wallet-btn {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
           border: none;
-          font-size: 20px;
+          border-radius: 10px;
+          padding: 12px 20px;
+          color: #ffffff;
+          font-size: 14px;
+          font-weight: 600;
           cursor: pointer;
-          padding: 8px;
-          border-radius: 8px;
-          transition: background 0.2s;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          transition: all 0.2s;
+          white-space: nowrap;
         }
 
-        .settings-button:hover {
-          background: rgba(255, 255, 255, 0.1);
+        .connect-wallet-btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .wallet-icon {
+          font-size: 16px;
         }
 
         .settings-panel {
@@ -390,114 +396,145 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
 
         .settings-row {
           display: flex;
-          justify-content: space-between;
-          align-items: center;
+          flex-direction: column;
           gap: 12px;
         }
 
         .settings-row label {
           font-size: 14px;
-          font-weight: 500;
+          font-weight: 600;
+          color: #ffffff;
         }
 
         .slippage-options {
           display: flex;
           gap: 8px;
+          flex-wrap: wrap;
         }
 
-        .slippage-options button,
-        .slippage-options input {
-          padding: 6px 12px;
+        .slippage-btn,
+        .slippage-input {
+          padding: 8px 12px;
           border: 1px solid rgba(255, 255, 255, 0.2);
           border-radius: 8px;
-          background: transparent;
-          color: var(--foreground);
-          font-size: 14px;
-          cursor: pointer;
-          width: 60px;
-        }
-
-        .slippage-options button.active {
-          background: rgba(99, 102, 241, 0.2);
-          border-color: rgba(99, 102, 241, 0.5);
-        }
-
-        .slippage-options input {
-          width: 80px;
-          cursor: text;
-        }
-
-        .token-input {
           background: rgba(255, 255, 255, 0.05);
-          border-radius: 16px;
-          padding: 16px;
-          margin-bottom: 12px;
-        }
-
-        .token-input-header {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 8px;
-          font-size: 14px;
-        }
-
-        .token-input-header .label {
-          font-weight: 500;
-          color: rgba(255, 255, 255, 0.7);
-        }
-
-        .token-input-header .balance {
-          color: rgba(255, 255, 255, 0.6);
-        }
-
-        .token-input-body {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-
-        .amount-section {
-          flex: 1;
-        }
-
-        .amount-input {
-          width: 100%;
-          background: transparent;
-          border: none;
-          color: var(--foreground);
-          font-size: 28px;
-          font-weight: 600;
-          outline: none;
-          margin-bottom: 4px;
-        }
-
-        .amount-input::placeholder {
-          color: rgba(255, 255, 255, 0.3);
-        }
-
-        .currency-value {
-          font-size: 14px;
-          color: rgba(255, 255, 255, 0.6);
-        }
-
-        .token-selector {
-          margin-left: 12px;
-        }
-
-        .token-button {
-          background: rgba(255, 255, 255, 0.1);
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          border-radius: 12px;
-          padding: 8px 16px;
-          color: var(--foreground);
-          font-size: 16px;
-          font-weight: 600;
+          color: #ffffff;
+          font-size: 13px;
           cursor: pointer;
           transition: all 0.2s;
         }
 
-        .token-button:hover {
-          background: rgba(255, 255, 255, 0.15);
+        .slippage-btn.active {
+          background: rgba(102, 126, 234, 0.3);
+          border-color: rgba(102, 126, 234, 0.6);
+        }
+
+        .slippage-input {
+          cursor: text;
+          width: 80px;
+        }
+
+        .token-input-section {
+          margin-bottom: 16px;
+        }
+
+        .section-label {
+          display: block;
+          font-size: 13px;
+          font-weight: 600;
+          color: #ffffff;
+          margin-bottom: 8px;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .token-input-box {
+          background: #2a2a2a;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 12px;
+          padding: 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          transition: all 0.2s;
+        }
+
+        .token-input-box:hover {
+          border-color: rgba(255, 255, 255, 0.15);
+          background: #303030;
+        }
+
+        .token-input-box:focus-within {
+          border-color: rgba(102, 126, 234, 0.5);
+          background: #303030;
+        }
+
+        .token-selector-group {
+          display: flex;
+          gap: 8px;
+        }
+
+        .chain-token-selector {
+          flex: 1;
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 8px;
+          padding: 12px 14px;
+          color: #999999;
+          font-size: 14px;
+          font-weight: 500;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          transition: all 0.2s;
+        }
+
+        .chain-token-selector:hover {
+          background: rgba(255, 255, 255, 0.12);
+          border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .placeholder-text {
+          flex: 1;
+          text-align: left;
+        }
+
+        .selector-icon {
+          font-size: 12px;
+          opacity: 0.7;
+        }
+
+        .amount-input-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .amount-input-field {
+          background: transparent;
+          border: none;
+          color: #ffffff;
+          font-size: 32px;
+          font-weight: 700;
+          outline: none;
+          padding: 0;
+          width: 100%;
+        }
+
+        .amount-input-field::placeholder {
+          color: rgba(255, 255, 255, 0.2);
+        }
+
+        .amount-input-field:disabled {
+          opacity: 0.6;
+        }
+
+        .currency-display {
+          font-size: 13px;
+          color: rgba(255, 255, 255, 0.5);
+          font-weight: 500;
         }
 
         .percentage-buttons {
@@ -507,11 +544,11 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
         }
 
         .percentage-buttons button {
-          padding: 4px 12px;
-          background: rgba(99, 102, 241, 0.2);
-          border: 1px solid rgba(99, 102, 241, 0.3);
+          padding: 6px 12px;
+          background: rgba(102, 126, 234, 0.15);
+          border: 1px solid rgba(102, 126, 234, 0.3);
           border-radius: 6px;
-          color: rgba(99, 102, 241, 1);
+          color: rgba(102, 126, 234, 0.9);
           font-size: 12px;
           font-weight: 600;
           cursor: pointer;
@@ -519,48 +556,93 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
         }
 
         .percentage-buttons button:hover {
-          background: rgba(99, 102, 241, 0.3);
+          background: rgba(102, 126, 234, 0.25);
+          border-color: rgba(102, 126, 234, 0.5);
         }
 
-        .swap-direction {
+        .swap-direction-container {
           display: flex;
           justify-content: center;
-          margin: -8px 0;
+          margin: 12px 0;
           position: relative;
-          z-index: 1;
+          z-index: 2;
         }
 
-        .swap-button {
-          background: rgba(255, 255, 255, 0.1);
-          border: 2px solid var(--background);
+        .swap-toggle-btn {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          border: 3px solid #1a1a1a;
           border-radius: 50%;
-          width: 40px;
-          height: 40px;
+          width: 44px;
+          height: 44px;
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 20px;
           cursor: pointer;
           transition: all 0.2s;
+          color: #ffffff;
+          font-weight: 600;
         }
 
-        .swap-button:hover {
-          background: rgba(255, 255, 255, 0.15);
-          transform: rotate(180deg);
+        .swap-toggle-btn:hover {
+          transform: rotate(180deg) translateY(-2px);
+          box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-section {
+          margin: 20px 0 24px 0;
+        }
+
+        .send-label {
+          display: block;
+          font-size: 13px;
+          font-weight: 600;
+          color: #ffffff;
+          margin-bottom: 8px;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .send-amount-box {
+          background: #2a2a2a;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 12px;
+          padding: 16px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .send-display {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+
+        .send-amount {
+          font-size: 24px;
+          font-weight: 700;
+          color: #ffffff;
+        }
+
+        .send-currency {
+          font-size: 13px;
+          color: rgba(255, 255, 255, 0.6);
+          font-weight: 500;
         }
 
         .quote-details {
           background: rgba(255, 255, 255, 0.05);
           border-radius: 12px;
           padding: 16px;
-          margin: 16px 0;
-          font-size: 14px;
+          margin: 20px 0;
+          font-size: 13px;
         }
 
         .quote-row {
           display: flex;
           justify-content: space-between;
-          margin-bottom: 8px;
+          margin-bottom: 10px;
           color: rgba(255, 255, 255, 0.7);
         }
 
@@ -580,53 +662,56 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
         }
 
         .error-message {
-          background: rgba(239, 68, 68, 0.2);
+          background: rgba(239, 68, 68, 0.15);
           border: 1px solid rgba(239, 68, 68, 0.3);
           border-radius: 8px;
           padding: 12px;
           margin: 16px 0;
           color: #fca5a5;
-          font-size: 14px;
+          font-size: 13px;
         }
 
-        .swap-action-button {
+        .action-button {
           width: 100%;
           background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
           border: none;
           border-radius: 12px;
           padding: 16px;
-          color: white;
-          font-size: 18px;
-          font-weight: 600;
+          color: #ffffff;
+          font-size: 16px;
+          font-weight: 700;
           cursor: pointer;
           transition: all 0.2s;
-          margin-top: 16px;
+          margin-top: 20px;
+          letter-spacing: 0.3px;
         }
 
-        .swap-action-button:hover:not(:disabled) {
+        .action-button:hover:not(:disabled) {
           transform: translateY(-2px);
-          box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+          box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
         }
 
-        .swap-action-button:disabled {
+        .action-button:disabled {
           opacity: 0.5;
           cursor: not-allowed;
         }
 
-        .info-text {
+        .widget-footer {
           text-align: center;
           font-size: 12px;
-          color: rgba(255, 255, 255, 0.5);
+          color: rgba(255, 255, 255, 0.4);
           margin-top: 16px;
+          font-weight: 500;
         }
 
         .chart-container {
           margin-top: 2rem;
-          background: var(--background);
+          background: #1a1a1a;
           border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 20px;
+          border-radius: 16px;
           padding: 24px;
           min-height: 400px;
+          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
         }
 
         .chart-placeholder {
@@ -648,16 +733,38 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
         }
 
         @media (max-width: 640px) {
-          .swap-container {
-            padding: 0 0.5rem;
+          .swap-wrapper {
+            padding: 0 1rem;
           }
 
-          .swap-card {
+          .swap-widget {
             padding: 16px;
           }
 
-          .amount-input {
+          .widget-title {
             font-size: 24px;
+          }
+
+          .header-top {
+            gap: 12px;
+          }
+
+          .connect-wallet-btn {
+            padding: 10px 16px;
+            font-size: 12px;
+          }
+
+          .amount-input-field {
+            font-size: 24px;
+          }
+
+          .send-amount {
+            font-size: 20px;
+          }
+
+          .action-button {
+            font-size: 14px;
+            padding: 14px;
           }
         }
       `}</style>
