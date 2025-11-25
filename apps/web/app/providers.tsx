@@ -104,14 +104,16 @@ export function AppProviders({
     const [client] = useState(() => new QueryClient());
     console.log("🚀 ~ AppProviders ~ wagmiConfig:", wagmiConfig.state)
     return (
-        <WagmiProvider config={wagmiConfig} initialState={initialState}>
-            <QueryClientProvider client={client}>
-                <SwapProvider>
-                    <ChainSync />
-                    <ConnectWallet />
-                    {children}
-                </SwapProvider>
-            </QueryClientProvider>
-        </WagmiProvider>
+        <ThemeProvider>
+            <WagmiProvider config={wagmiConfig} initialState={initialState}>
+                <QueryClientProvider client={client}>
+                    <SwapProvider>
+                        <ChainSync />
+                        <ConnectWallet />
+                        {children}
+                    </SwapProvider>
+                </QueryClientProvider>
+            </WagmiProvider>
+        </ThemeProvider>
     );
 }
