@@ -12,12 +12,13 @@ export interface NormalizedRoute {
   route?: any; // keep generic for now
   priceImpact?: number;
   estimatedGas?: string;
-  aggregator?: AggregatorDetails;
+  router?: RouterDetails;
+  aggregator: string;
   lifiFees: string;
   gasCosts: string;
 }
 
-export interface AggregatorDetails {
+export interface RouterDetails {
   name: string;
   logo: string;
 }

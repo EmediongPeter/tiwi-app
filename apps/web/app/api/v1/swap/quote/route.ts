@@ -1,7 +1,7 @@
 // apps/web/app/api/v1/swap/quote/route.ts
 import { NextRequest } from 'next/server';
 import { successResponse, errorResponse } from '@/lib/api/response';
-import { QuoteService } from '@tiwi/swap';
+import { RouteService } from '@tiwi/swap';
 import { QuoteRequestSchema } from '@tiwi/types';
 import { normalizeSlippage, normalizeChain } from '@tiwi/utils';
 
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       toChain,
     };
 
-    const quoteService = new QuoteService();
+    const quoteService = new RouteService();
     const quote = await quoteService.getQuote(serviceRequest);
 
     // Optionally: normalize LiFi response to a Quote DTO before returning

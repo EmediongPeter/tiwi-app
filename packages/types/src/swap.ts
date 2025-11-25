@@ -31,7 +31,7 @@ export const RouteRequestSchema = z.object({
   toToken: z.string().min(1),
   fromAddress: z.string().min(1),                     // user's wallet
   toAddress: z.string().optional().default(''),      // defaults to fromAddress if not provided
-  fromAmount: z.string().min(1),                      // in smallest units (wei)
+  fromAmount: z.string().min(1),                      //TODO: WRITE A FUNCTION THAT FORMATS THE AMOUNT A USER PUTS TO THE EQUIVALENT DECIMAL VALUE OF THAT TOKEN. FOR EG. BNB IS 18 DECIMALS AND SO ON in smallest units (wei)
 
   // Optional
   slippage: z.union([z.number(), z.string()]).optional(),

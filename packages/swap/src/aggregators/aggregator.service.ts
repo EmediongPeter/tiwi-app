@@ -40,9 +40,9 @@ export class AggregatorService {
         try {
             // For now, just use LiFi. Later, compare multiple aggregators.
             const lifi = new LifiAdapter();
-            const quote = await lifi.getRoutes(request);
+            const route = await lifi.getRoutes(request);
 
-            return quote
+            return route
         } catch (error) {
             console.warn('LiFi quote failed:', error);
         }

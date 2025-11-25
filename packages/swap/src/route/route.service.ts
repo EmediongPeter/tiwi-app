@@ -1,7 +1,7 @@
 import { QuoteRequest, RouteRequest } from '@tiwi/types';
 import { AggregatorService } from "../aggregators";
 
-export class QuoteService {
+export class RouteService {
      private aggregatorService: AggregatorService;
 
     constructor() {

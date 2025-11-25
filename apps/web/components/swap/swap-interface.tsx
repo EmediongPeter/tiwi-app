@@ -1,139 +1,112 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-// import type { QuoteResponse } from '@tiwi/types';
-
-interface Token {
-  address: string;
-  symbol: string;
-  name: string;
-  balance?: string;
-  balanceUsd?: string;
-}
+import { useSwapContext } from '@/context/SwapContext';
+import { useRoute } from '@/hooks/useRoute';
+import { useDebouncedValue } from '@/hooks/useDebounced';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { ChainId, CoinKey } from '@lifi/sdk';
+import type { Address, Chain } from 'viem'
+import { createWalletClient, http } from 'viem'
+import { privateKeyToAccount } from 'viem/accounts'
+import { optimism } from 'viem/chains'
+import { amountToSmallestUnit } from '@tiwi/utils';
+import { useAccount } from 'wagmi';
 
 interface SwapInterfaceProps {
   walletAddress?: string;
 }
 
 export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
-  
-  const [fromToken, setFromToken] = useState<Token>({
-    address: '0x0000000000000000000000000000000000000000',
-    symbol: 'ETH',
-    name: 'Ethereum',
-  });
-  const [toToken, setToToken] = useState<Token>({
-    address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
-    symbol: 'USDC',
-    name: 'USD Coin',
-  });
+  const { state, dispatch } = useSwapContext();
+  const { status } = useAccount()
 
-  // Amounts
-  const [fromAmount, setFromAmount] = useState('');
-  const [toAmount, setToAmount] = useState('');
+  // Local UI states
+  const [localToAmount, setLocalToAmount] = useState('');
   const [isTypingTo, setIsTypingTo] = useState(false);
-
-  // Settings
-  const [slippage, setSlippage] = useState(0.5);
   const [showSettings, setShowSettings] = useState(false);
-
-  // Quote data
-  // const [quote, setQuote] = useState<QuoteResponse | null>(null);
-  const [quote, setQuote] = useState<any | null>(null);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Chain selection (simplified - using ethereum for now)
-  const chain = 'ethereum';
+  // Tokens and amounts
+  const fromToken = state.fromToken!;
+  const toToken = state.toToken!;
+  const fromAmount = state.fromAmount ?? '';
 
-  // Fetch quote when amounts change
-  const fetchQuote = useCallback(async () => {
-    if (!fromAmount || parseFloat(fromAmount) <= 0) {
-      setQuote(null);
-      setToAmount('');
-      return;
-    }
+  const debouncedFromAmount = useDebouncedValue(amountToSmallestUnit(fromAmount, fromToken.decimals!), 300);
+  console.log("🚀 ~ SwapInterface ~ debouncedFromAmount:", debouncedFromAmount)
 
-    setLoading(true);
-    setError(null);
+  // Memoized payload for route query
+  const payload = useMemo(
+    () => ({
+      fromChain: fromToken?.chainId ?? 1,
+      toChain: toToken?.chainId ?? fromToken?.chainId ?? 1,
+      fromToken: fromToken?.address ?? '',
+      toToken: toToken?.address ?? '',
+      fromAddress: state.userAddress ?? '',
+      toAddress: state.userAddress ?? '',
+      fromAmount: debouncedFromAmount,
+      slippage: state.slippage,
+    }),
+    [
+      fromToken?.chainId,
+      toToken?.chainId,
+      fromToken?.address,
+      toToken?.address,
+      state.userAddress,
+      debouncedFromAmount,
+      state.slippage,
+    ]
+  );
 
-    try {
-      // Convert amount to wei (assuming 18 decimals for simplicity)
-      const amountWei = (parseFloat(fromAmount) * 1e18).toString();
-      console.log("🚀 ~ SwapInterface ~ amountWei:", amountWei)
-      
-      const response = await fetch('/api/v1/swap/quote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fromChain: chain,
-          toChain: chain,
-          fromToken: fromToken.address,
-          toToken: toToken.address,
-          amount: amountWei,
-          slippageTolerance: slippage,
-          userAddress: walletAddress || '',
-        }),
-      });
-      console.log("🚀 ~ SwapInterface ~ response:", response)
+  const { data: normalizedRoute, isFetching, isLoading, error: routeError } = useRoute(payload);
+  console.log("🚀 ~ SwapInterface ~ normalizedRoute:", normalizedRoute)
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to get quote');
-      }
+  const loading = Boolean(isFetching || isLoading);
 
-      const data = await response.json();
-      console.log("🚀 ~ SwapInterface ~ data:", data)
-      setQuote(data.data);
+  // Compute displayed toAmount
+  const computedToAmount =
+    isTypingTo && localToAmount
+      ? localToAmount
+      : normalizedRoute?.data?.toToken?.amountUSD ?? '';
 
-      // // Update toAmount based on quote
-      // if (!isTypingTo && data.data?.toToken?.amountFormatted) {
-      //   const formatted = parseFloat(data.data.toToken.amountFormatted);
-      //   setToAmount(formatted > 0 ? formatted.toFixed(6) : '');
-      // }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch quote');
-      setQuote(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [fromAmount, fromToken.address, toToken.address, slippage, walletAddress, isTypingTo]);
-
-  // Debounced quote fetching
+  // Update localToAmount when route changes and user isn't typing to input
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!isTypingTo) {
-        fetchQuote();
-      }
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [fetchQuote, isTypingTo]);
-
-  // Handle from amount change
-  const handleFromAmountChange = (value: string) => {
-    setFromAmount(value);
-    setIsTypingTo(false);
-  };
-
-  // Handle to amount change
-  const handleToAmountChange = (value: string) => {
-    setToAmount(value);
-    setIsTypingTo(true);
-    // TODO: Reverse quote calculation when typing in "to" field
-  };
-
-  // Percentage buttons
-  const setPercentage = (percent: number) => {
-    if (fromToken.balance) {
-      const balance = parseFloat(fromToken.balance);
-      const amount = (balance * percent).toString();
-      setFromAmount(amount);
-      setIsTypingTo(false);
+    if (!isTypingTo && normalizedRoute?.toToken?.amount != null) {
+      setLocalToAmount(String(normalizedRoute.toToken.amount));
     }
-  };
+  }, [normalizedRoute, isTypingTo]);
 
-  // Format currency
+  // Handlers
+  const handleFromAmountChange = useCallback(
+    (value: string) => {
+      dispatch({ type: 'setFromAmount', payload: value });
+      setIsTypingTo(false);
+    },
+    [dispatch]
+  );
+
+  const handleToAmountChange = useCallback((value: string) => {
+    setLocalToAmount(value);
+    setIsTypingTo(true);
+    // reverse-quote not implemented yet
+  }, []);
+
+  const handleSetPercentage = useCallback(
+    (percent: number) => {
+      if (fromToken?.balance) {
+        const balance = parseFloat(fromToken.balance);
+        const amount = (balance * percent).toString();
+        dispatch({ type: 'setFromAmount', payload: amount });
+        setIsTypingTo(false);
+      }
+    },
+    [fromToken, dispatch]
+  );
+
+  const handleSlippageSelect = useCallback(
+    (val: number) => dispatch({ type: 'setSlippage', payload: val }),
+    [dispatch]
+  );
+
   const formatCurrency = (amount: string) => {
     const num = parseFloat(amount);
     if (isNaN(num)) return '$0.00';
@@ -145,13 +118,9 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
     }).format(num);
   };
 
-  // Calculate exchange rate (guard all nested properties to avoid runtime errors)
   const exchangeRate =
-    quote &&
-    quote.toToken &&
-    quote.toToken.amountFormatted &&
-    parseFloat(fromAmount) > 0
-      ? (parseFloat(quote.toToken.amountFormatted) / parseFloat(fromAmount)).toFixed(6)
+    normalizedRoute && normalizedRoute.toToken && fromAmount && parseFloat(fromAmount) > 0
+      ? (parseFloat(normalizedRoute.toToken.amount) / parseFloat(fromAmount)).toFixed(6)
       : null;
 
   return (
@@ -169,6 +138,12 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
           </button>
         </div>
 
+        {/* Quick status */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+          <small>Slippage: {state.slippage ?? 0.5}%</small>
+          <small>{loading ? 'Fetching route…' : 'Ready'}</small>
+        </div>
+
         {/* Settings Panel */}
         {showSettings && (
           <div className="settings-panel">
@@ -178,16 +153,16 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
                 {[0.1, 0.5, 1.0].map((val) => (
                   <button
                     key={val}
-                    className={slippage === val ? 'active' : ''}
-                    onClick={() => setSlippage(val)}
+                    className={state.slippage === val ? 'active' : ''}
+                    onClick={() => handleSlippageSelect(val)}
                   >
                     {val}%
                   </button>
                 ))}
                 <input
                   type="number"
-                  value={slippage}
-                  onChange={(e) => setSlippage(parseFloat(e.target.value) || 0)}
+                  value={state.slippage ?? 0.5}
+                  onChange={(e) => handleSlippageSelect(parseFloat(e.target.value) || 0)}
                   min="0"
                   max="50"
                   step="0.1"
@@ -202,7 +177,7 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
         <div className="token-input">
           <div className="token-input-header">
             <span className="label">Sell</span>
-            {fromToken.balance && (
+            {fromToken?.balance && (
               <span className="balance">
                 Balance: {parseFloat(fromToken.balance).toFixed(4)}
               </span>
@@ -217,21 +192,27 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
                 placeholder="0"
                 className="amount-input"
               />
-              <div className="currency-value">
-                {fromAmount ? formatCurrency(fromAmount) : '$0.00'}
-              </div>
+              <div className="currency-value">{fromAmount ? formatCurrency(fromAmount) : '$0.00'}</div>
             </div>
             <div className="token-selector">
-              <button className="token-button">
-                {fromToken.symbol} ▼
+              <button
+                className="token-button"
+                onClick={() =>
+                  dispatch({
+                    type: 'setFromToken',
+                    payload: fromToken,
+                  })
+                }
+              >
+                {fromToken?.symbol ?? 'TOKEN'} ▼
               </button>
             </div>
           </div>
-          {fromToken.balance && (
+          {fromToken?.balance && (
             <div className="percentage-buttons">
-              <button onClick={() => setPercentage(0.25)}>25%</button>
-              <button onClick={() => setPercentage(0.5)}>50%</button>
-              <button onClick={() => setPercentage(1)}>MAX</button>
+              <button onClick={() => handleSetPercentage(0.25)}>25%</button>
+              <button onClick={() => handleSetPercentage(0.5)}>50%</button>
+              <button onClick={() => handleSetPercentage(1)}>MAX</button>
             </div>
           )}
         </div>
@@ -241,11 +222,13 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
           <button
             className="swap-button"
             onClick={() => {
-              const temp = fromToken;
-              setFromToken(toToken);
-              setToToken(temp);
-              setFromAmount('');
-              setToAmount('');
+              const a = state.fromToken;
+              const b = state.toToken;
+              dispatch({ type: 'setFromToken', payload: b });
+              dispatch({ type: 'setToToken', payload: a });
+              dispatch({ type: 'setFromAmount', payload: '' });
+              setLocalToAmount('');
+              setIsTypingTo(false);
             }}
             aria-label="Switch tokens"
           >
@@ -257,88 +240,89 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
         <div className="token-input">
           <div className="token-input-header">
             <span className="label">Buy</span>
-            {toToken.balance && (
-              <span className="balance">
-                Balance: {parseFloat(toToken.balance).toFixed(4)}
-              </span>
+            {toToken?.balance && (
+              <span className="balance">{parseFloat(toToken.balance).toFixed(4)}</span>
             )}
           </div>
           <div className="token-input-body">
             <div className="amount-section">
               <input
                 type="number"
-                value={toAmount}
+                value={computedToAmount}
                 onChange={(e) => handleToAmountChange(e.target.value)}
                 placeholder="0"
                 className="amount-input"
                 disabled={loading}
               />
-              <div className="currency-value">
-                {toAmount ? formatCurrency(toAmount) : '$0.00'}
-              </div>
+              <div className="currency-value">{computedToAmount ? formatCurrency(computedToAmount) : '$0.00'}</div>
             </div>
             <div className="token-selector">
-              <button className="token-button">
-                {toToken.symbol} ▼
+              <button
+                className="token-button"
+                onClick={() =>
+                  dispatch({
+                    type: 'setToToken',
+                    payload: toToken,
+                  })
+                }
+              >
+                {toToken?.symbol ?? 'TOKEN'} ▼
               </button>
             </div>
           </div>
         </div>
 
-        {/* Quote Details */}
-        {quote && (
+        {/* Quote / Route Details */}
+        {normalizedRoute && (
           <div className="quote-details">
             <div className="quote-row">
               <span>Exchange Rate</span>
               <span>
-                1 {fromToken.symbol} = {exchangeRate} {toToken.symbol}
+                1 {fromToken?.symbol} = {exchangeRate ?? '—'} {toToken?.symbol}
               </span>
             </div>
             <div className="quote-row">
               <span>Price Impact</span>
-              <span className={quote.priceImpact > 1 ? 'warning' : ''}>
-                {quote.priceImpact.toFixed(2)}%
+              <span className={(normalizedRoute as any).priceImpact > 1 ? 'warning' : ''}>
+                {(normalizedRoute as any).priceImpact ? `${((normalizedRoute as any).priceImpact).toFixed(2)}%` : '—'}
               </span>
             </div>
             <div className="quote-row">
               <span>Route</span>
               <span className="route-info">
-                {(quote.route?.steps || []).map((step: any, i: number) => (
+                {((normalizedRoute as any).routeRaw?.steps || []).map((step: any, i: number) => (
                   <span key={i}>
-                    {step.dex}
-                    {i < ((quote.route?.steps?.length ?? 0) - 1) && ' → '}
+                    {step?.tool || step?.dex || 'unknown'}
+                    {i < (((normalizedRoute as any).routeRaw?.steps?.length ?? 0) - 1) && ' → '}
                   </span>
                 ))}
               </span>
             </div>
             <div className="quote-row">
               <span>Estimated Gas</span>
-              <span>{quote.estimatedGas}</span>
-            </div>
-            <div className="quote-row">
-              <span>Gas Price</span>
-              <span>{quote.gasPrice} gwei</span>
+              <span>{(normalizedRoute as any).estimatedGas ?? '—'}</span>
             </div>
             <div className="quote-row">
               <span>Aggregator</span>
-              <span>{quote.aggregator}</span>
+              <span>{(normalizedRoute as any).aggregator ?? 'lifi'}</span>
             </div>
           </div>
         )}
 
-        {/* Error Message */}
-        {error && (
-          <div className="error-message">
-            {error}
-          </div>
-        )}
+        {/* Errors */}
+        {routeError && <div className="error-message">{String(routeError)}</div>}
+        {error && <div className="error-message">{String(error)}</div>}
 
         {/* Action Button */}
         <button
           className="swap-action-button"
-          disabled={!fromAmount || loading || !quote || parseFloat(fromAmount) <= 0}
+          disabled={!fromAmount || loading || !normalizedRoute || parseFloat(fromAmount) <= 0}
         >
-          {loading ? 'Fetching quote...' : !walletAddress ? 'Connect Wallet' : 'Swap'}
+          {loading
+            ? 'Fetching quote...'
+            : status !== 'connected'
+              ? 'Connect Wallet'
+              : 'Swap'}
         </button>
 
         {/* Info Text */}
@@ -347,7 +331,7 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
         </div>
       </div>
 
-      {/* TradingView Chart Placeholder */}
+      {/* Chart Placeholder */}
       <div className="chart-container">
         <div className="chart-placeholder">
           <p>TradingView Chart</p>
@@ -680,4 +664,3 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
     </div>
   );
 }
-

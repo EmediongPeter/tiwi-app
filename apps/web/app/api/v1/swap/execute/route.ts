@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     //   return errorResponse(new Error('Unauthorized'), 401);
     // }
 
-    const body = await request.json() as Route;
+    const body = await request.json() as Route
 
     // if (!body.fromChainId || !body.toChainId || !body.fromTokenSymbol || !body.toTokenSymbol || !body.amount) {
     //   return errorResponse(

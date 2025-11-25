@@ -1,4 +1,4 @@
-import { createConfig, getQuote as lifiGetQuote, getRoutes as lifiGetRoutes, CoinKey } from '@lifi/sdk';
+import { createConfig, getQuote as lifiGetQuote, getRoutes as lifiGetRoutes, CoinKey, executeRoute as lifiExecuteRoute, Route } from '@lifi/sdk';
 import { findDefaultToken, } from '@lifi/data-types'
 import { BlockchainError, normalizeChain, normalizeSlippage } from "@tiwi/utils";
 import { NormalizedRoute, QuoteRequest, RouteRequest } from '@tiwi/types';
@@ -108,8 +108,7 @@ export class LifiAdapter {
             const lifiRequest = {
                 fromChainId: fromChain,
                 toChainId: toChain,
-                fromTokenAddress: fromToken as CoinKey,
-                toTokenAddress: toToken as CoinKey,
+                fromTokenAddress: fromToken,                toTokenAddress: toToken,
                 fromAmount,
                 fromAddress,
                 toAddress,
@@ -164,10 +163,11 @@ export class LifiAdapter {
                     amountUSD: route?.toAmountUSD, // rounded to 2 dp
                     symbol: route?.toToken.symbol,
                 },
-                aggregator: {
+                router: {
                     name: route?.steps[0]?.toolDetails.name || '',
                     logo: route?.steps[0]?.toolDetails.logoURI || '',
                 },
+                aggregator: 'lifi',
                 lifiFees: route?.steps[0]?.estimate.feeCosts?.[0]?.amountUSD || '',
                 gasCosts: route?.steps[0]?.estimate.feeCosts?.[0]?.amountUSD || '', // to be divided by 1e18
             };
@@ -180,8 +180,15 @@ export class LifiAdapter {
             );
         }
     }
-    async executeQoute() {
-    }
 
-    async executeRoute() { }
+    async executeRoute(route: Route) { 
+        const executedRoute = await lifiExecuteRoute(route, {
+            // Gets called once the route object gets new updates
+            updateRouteHook(route) {
+                console.log(route)
+            },
+        })
+
+        return executedRoute
+    }
 }

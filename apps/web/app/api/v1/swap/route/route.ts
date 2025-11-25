@@ -1,11 +1,12 @@
 import { NextRequest } from 'next/server';
-import { QuoteService } from '@tiwi/swap';
-import { RouteRequestSchema } from '@tiwi/types';
+import { RouteService } from '@tiwi/swap';
+import { RouteRequest, RouteRequestSchema } from '@tiwi/types';
 import { successResponse, errorResponse } from '@/lib/api/response';
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body = await request.json() as RouteRequest;
+    console.log("🚀 ~ POST ~ body:", body)
 
     // Validate request shape
     const parsed = RouteRequestSchema.safeParse(body);
@@ -16,10 +17,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const quoteService = new QuoteService();
-    // QuoteService should now call aggregatorService.getBestRoute(parsed.data)
+    const routeService = new RouteService();
+    // RouteService should now call aggregatorService.getBestRoute(parsed.data)
     // which internally calls LifiAdapter.getRoutes()
-    const route = await quoteService.getRoute(parsed.data);
+    const route = await routeService.getRoute(parsed.data);
 
     return successResponse({
       data: route,
