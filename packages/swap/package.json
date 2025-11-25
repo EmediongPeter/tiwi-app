@@ -1,8 +1,8 @@
 {
   "name": "@tiwi/swap",
   "version": "0.1.0",
-  "private": true,
-  "type": "module",
+  "private": false,
+  "sideEffects": false,
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {

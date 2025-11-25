@@ -4,9 +4,8 @@
     "declaration": true,
     "declarationMap": true,
     "esModuleInterop": true,
-    "incremental": true,
     "composite": false,
-    "isolatedModules": true,
+    "isolatedModules": false,
     "lib": [
       "es2022",
       "DOM",
@@ -23,16 +22,16 @@
     "baseUrl": ".",
     "paths": {
       "@tiwi/swap": [
-        "packages/swap/src"
+        "packages/swap/src/*"
       ],
       "@tiwi/types": [
-        "packages/types/src"
+        "packages/types/src/*"
       ],
       "@tiwi/utils": [
-        "packages/utils/src"
+        "packages/utils/src/*"
       ],
       "@repo/ui": [
-        "packages/ui/src"
+        "packages/ui/src/*"
       ]
     }
   }
