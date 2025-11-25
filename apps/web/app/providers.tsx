@@ -1,5 +1,6 @@
 'use client';
 import { SwapProvider } from "@/context/SwapContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { FC, useEffect, useState } from "react";
 import { createConfig as createWagmiConfig, http, WagmiProvider, useAccount, Config, createStorage, cookieStorage, CreateConnectorFn } from "wagmi";
