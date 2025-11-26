@@ -12,6 +12,10 @@ import { privateKeyToAccount } from 'viem/accounts'
 import { optimism } from 'viem/chains'
 import { amountToSmallestUnit } from '@tiwi/utils';
 import { useAccount, useConnect, useDisconnect } from 'wagmi';
+import { ChainTokenSelectorModal } from '@/components/modal/ChainTokenSelectorModal';
+import { SelectorButton } from '@/components/modal/SelectorButton';
+import { Chain as UIChain } from '@/data/mockChains';
+import { Token as UIToken } from '@/data/mockTokens';
 
 interface SwapInterfaceProps {
   walletAddress?: string;
@@ -29,6 +33,10 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
   const [isTypingTo, setIsTypingTo] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showFromModal, setShowFromModal] = useState(false);
+  const [showToModal, setShowToModal] = useState(false);
+  const [selectedFromChain, setSelectedFromChain] = useState<UIChain | null>(null);
+  const [selectedToChain, setSelectedToChain] = useState<UIChain | null>(null);
 
   // Tokens and amounts
   const fromToken = state.fromToken!;
@@ -131,6 +139,44 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
       disconnect();
     }
   };
+
+  const handleFromChainTokenSelect = useCallback(
+    (chain: UIChain, token: UIToken) => {
+      setSelectedFromChain(chain);
+      dispatch({
+        type: 'setFromToken',
+        payload: {
+          name: token.name,
+          symbol: token.symbol,
+          logoURI: token.logo,
+          chainId: token.chainId,
+          address: token.address,
+          decimals: token.decimals,
+        },
+      });
+      setShowFromModal(false);
+    },
+    [dispatch]
+  );
+
+  const handleToChainTokenSelect = useCallback(
+    (chain: UIChain, token: UIToken) => {
+      setSelectedToChain(chain);
+      dispatch({
+        type: 'setToToken',
+        payload: {
+          name: token.name,
+          symbol: token.symbol,
+          logoURI: token.logo,
+          chainId: token.chainId,
+          address: token.address,
+          decimals: token.decimals,
+        },
+      });
+      setShowToModal(false);
+    },
+    [dispatch]
+  );
 
   return (
     <div className="swap-wrapper max-w-xl px-4 mx-auto mr-auto ml-auto justify-center">
