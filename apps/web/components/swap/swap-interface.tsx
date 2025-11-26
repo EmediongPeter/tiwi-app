@@ -141,7 +141,7 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
   };
 
   const handleFromChainTokenSelect = useCallback(
-    (chain: UIChain, token: UIToken) => {
+    (chain: UIChain | null, token: UIToken) => {
       setSelectedFromChain(chain);
       dispatch({
         type: 'setFromToken',
@@ -160,7 +160,7 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
   );
 
   const handleToChainTokenSelect = useCallback(
-    (chain: UIChain, token: UIToken) => {
+    (chain: UIChain | null, token: UIToken) => {
       setSelectedToChain(chain);
       dispatch({
         type: 'setToToken',
