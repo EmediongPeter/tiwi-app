@@ -29,4 +29,3 @@ export declare function fromWei(amount: string, decimals?: number): string;
 export declare function toWei(amount: string, decimals?: number): string;
 export declare function isInvalidAmount(amount: string): boolean;
 export declare function amountToSmallestUnit(amount: string, decimals: number): string;
-//# sourceMappingURL=format.d.ts.map

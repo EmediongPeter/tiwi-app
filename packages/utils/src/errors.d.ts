@@ -30,4 +30,3 @@ export declare class BlockchainError extends TiwiError {
 export declare class DatabaseError extends TiwiError {
     constructor(message: string, code?: string);
 }
-//# sourceMappingURL=errors.d.ts.map

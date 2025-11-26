@@ -6,4 +6,3 @@ export { formatTokenAmount, formatCurrency, formatPercentage, truncateAddress, i
 export { normalizeChain, normalizeSlippage } from './normalize';
 export * from './errors';
 export { TiwiError, WalletError, ValidationError, BlockchainError, DatabaseError, } from './errors';
-//# sourceMappingURL=index.d.ts.map

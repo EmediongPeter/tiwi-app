@@ -31,4 +31,3 @@ export declare const RouteRequestSchema: z.ZodObject<{
     fee: z.ZodOptional<z.ZodUnion<readonly [z.ZodNumber, z.ZodString]>>;
 }, z.core.$strip>;
 export type RouteRequest = z.infer<typeof RouteRequestSchema>;
-//# sourceMappingURL=swap.d.ts.map

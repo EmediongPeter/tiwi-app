@@ -20,4 +20,3 @@ export interface RouterDetails {
     name: string;
     logo: string;
 }
-//# sourceMappingURL=route.d.ts.map
