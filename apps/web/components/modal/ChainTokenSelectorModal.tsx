@@ -1,18 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Modal } from './Modal';
 import { ChainSelector } from './ChainSelector';
 import { TokenSelector } from './TokenSelector';
 import { Chain, MOCK_CHAINS } from '@/data/mockChains';
 import { Token, MOCK_TOKENS } from '@/data/mockTokens';
 
-type SelectorStep = 'chain' | 'token';
-
 interface ChainTokenSelectorModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelect: (chain: Chain, token: Token) => void;
+  onSelect: (chain: Chain | null, token: Token) => void;
   selectedChain?: Chain | null;
   selectedToken?: Token | null;
 }
@@ -24,74 +22,64 @@ export function ChainTokenSelectorModal({
   selectedChain,
   selectedToken,
 }: ChainTokenSelectorModalProps) {
-  const [step, setStep] = useState<SelectorStep>('chain');
-  const [tempChain, setTempChain] = useState<Chain | null>(selectedChain || null);
+  const handleChainSelect = useCallback(
+    (chain: Chain | null) => {
+      // Chain selection just updates the chain, doesn't close modal
+      // User still needs to select a token
+    },
+    []
+  );
 
-  const handleChainSelect = (chain: Chain) => {
-    setTempChain(chain);
-    setStep('token');
-  };
-
-  const handleTokenSelect = (token: Token) => {
-    if (tempChain) {
-      onSelect(tempChain, token);
-      // Reset state
-      setStep('chain');
-      setTempChain(null);
+  const handleTokenSelect = useCallback(
+    (token: Token) => {
+      // Token selection triggers the full selection and closes modal
+      // If no chain selected, use the token's native chain
+      const chainToSelect = selectedChain || MOCK_CHAINS.find((c) => c.id === token.chainId) || null;
+      onSelect(chainToSelect, token);
       onClose();
+    },
+    [selectedChain, onClose, onSelect]
+  );
+
+  // Filter tokens based on selected chain
+  const displayTokens = useMemo(() => {
+    if (!selectedChain) {
+      // Show all tokens if no chain selected (All Networks)
+      return MOCK_TOKENS;
     }
-  };
-
-  const handleBack = () => {
-    if (step === 'token') {
-      setStep('chain');
-    }
-  };
-
-  const handleClose = () => {
-    setStep('chain');
-    setTempChain(null);
-    onClose();
-  };
-
-  let title = 'Select Chain & Token';
-  if (step === 'chain') {
-    title = 'Select Network';
-  } else if (step === 'token' && tempChain) {
-    title = `Select Token (${tempChain.name})`;
-  }
+    // Show only tokens for selected chain
+    return MOCK_TOKENS.filter((token) => token.chainId === selectedChain.id);
+  }, [selectedChain]);
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title={title}>
-      <div className="space-y-4">
-        {step === 'token' && (
-          <button
-            onClick={handleBack}
-            className="flex items-center gap-2 text-sm text-purple-400 hover:text-purple-300 transition-colors mb-4"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            Back to Networks
-          </button>
-        )}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Exchange from"
+      showBackButton={false}
+    >
+      <div className="flex h-full gap-6 p-6">
+        {/* Left Column - Token Selector */}
+        <div className="flex-1 flex flex-col min-w-0">
+          <TokenSelector
+            selectedToken={selectedToken}
+            onSelectToken={handleTokenSelect}
+            tokens={displayTokens}
+            chainId={selectedChain ? selectedChain.id : undefined}
+          />
+        </div>
 
-        {step === 'chain' && (
+        {/* Divider */}
+        <div className="w-px bg-slate-700" />
+
+        {/* Right Column - Chain Selector */}
+        <div className="flex-1 flex flex-col min-w-0">
           <ChainSelector
             selectedChain={selectedChain}
             onSelectChain={handleChainSelect}
             chains={MOCK_CHAINS}
           />
-        )}
-
-        {step === 'token' && tempChain && (
-          <TokenSelector
-            selectedToken={selectedToken}
-            onSelectToken={handleTokenSelect}
-            tokens={MOCK_TOKENS}
-            chainId={tempChain.id}
-          />
-        )}
+        </div>
       </div>
     </Modal>
   );
