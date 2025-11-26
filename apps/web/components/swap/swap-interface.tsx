@@ -12,6 +12,10 @@ import { privateKeyToAccount } from 'viem/accounts'
 import { optimism } from 'viem/chains'
 import { amountToSmallestUnit } from '@tiwi/utils';
 import { useAccount, useConnect, useDisconnect } from 'wagmi';
+import { ChainTokenSelectorModal } from '@/components/modal/ChainTokenSelectorModal';
+import { SelectorButton } from '@/components/modal/SelectorButton';
+import { Chain as UIChain } from '@/data/mockChains';
+import { Token as UIToken } from '@/data/mockTokens';
 
 interface SwapInterfaceProps {
   walletAddress?: string;
@@ -29,6 +33,10 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
   const [isTypingTo, setIsTypingTo] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showFromModal, setShowFromModal] = useState(false);
+  const [showToModal, setShowToModal] = useState(false);
+  const [selectedFromChain, setSelectedFromChain] = useState<UIChain | null>(null);
+  const [selectedToChain, setSelectedToChain] = useState<UIChain | null>(null);
 
   // Tokens and amounts
   const fromToken = state.fromToken!;
@@ -131,6 +139,44 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
       disconnect();
     }
   };
+
+  const handleFromChainTokenSelect = useCallback(
+    (chain: UIChain | null, token: UIToken) => {
+      setSelectedFromChain(chain);
+      dispatch({
+        type: 'setFromToken',
+        payload: {
+          name: token.name,
+          symbol: token.symbol,
+          logoURI: token.logo,
+          chainId: token.chainId,
+          address: token.address,
+          decimals: token.decimals,
+        },
+      });
+      setShowFromModal(false);
+    },
+    [dispatch]
+  );
+
+  const handleToChainTokenSelect = useCallback(
+    (chain: UIChain | null, token: UIToken) => {
+      setSelectedToChain(chain);
+      dispatch({
+        type: 'setToToken',
+        payload: {
+          name: token.name,
+          symbol: token.symbol,
+          logoURI: token.logo,
+          chainId: token.chainId,
+          address: token.address,
+          decimals: token.decimals,
+        },
+      });
+      setShowToModal(false);
+    },
+    [dispatch]
+  );
 
   return (
     <div className="swap-wrapper max-w-xl px-4 mx-auto mr-auto ml-auto justify-center">
@@ -255,10 +301,11 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
           <label className="section-label">From</label>
           <div className="token-input-box">
             <div className="token-selector-group">
-              <button className="chain-token-selector">
-                <span className="placeholder-text">Select chain and token</span>
-                <span className="selector-icon">⬇</span>
-              </button>
+              <SelectorButton
+                selectedChain={selectedFromChain}
+                selectedToken={fromToken}
+                onClick={() => setShowFromModal(true)}
+              />
             </div>
             <div className="amount-input-group">
               <input
@@ -305,10 +352,11 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
           <label className="section-label">To</label>
           <div className="token-input-box">
             <div className="token-selector-group">
-              <button className="chain-token-selector">
-                <span className="placeholder-text">Select chain and token</span>
-                <span className="selector-icon">⬇</span>
-              </button>
+              <SelectorButton
+                selectedChain={selectedToChain}
+                selectedToken={toToken}
+                onClick={() => setShowToModal(true)}
+              />
             </div>
             <div className="amount-input-group">
               <input
@@ -323,6 +371,23 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
             </div>
           </div>
         </div>
+
+        {/* Chain Token Selector Modals */}
+        <ChainTokenSelectorModal
+          isOpen={showFromModal}
+          onClose={() => setShowFromModal(false)}
+          onSelect={handleFromChainTokenSelect}
+          selectedChain={selectedFromChain}
+          selectedToken={fromToken}
+        />
+
+        <ChainTokenSelectorModal
+          isOpen={showToModal}
+          onClose={() => setShowToModal(false)}
+          onSelect={handleToChainTokenSelect}
+          selectedChain={selectedToChain}
+          selectedToken={toToken}
+        />
 
         {/* Send Amount Section */}
         <div className="send-section">

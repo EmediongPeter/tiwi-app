@@ -2,10 +2,15 @@
   "extends": "@repo/typescript-config/base.json",
   "compilerOptions": {
     "outDir": "./dist",
-    "rootDir": "./src",
-    "composite": true,
+    "composite": false,
     "declaration": true,
-    "declarationMap": true,
+    "declarationMap": false,
+    "baseUrl": "../../",
+    "paths": {
+      "@tiwi/types": ["packages/types/src"],
+      "@tiwi/utils": ["packages/utils/src"]
+    },
+    "skipLibCheck": true
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]
