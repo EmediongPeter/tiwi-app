@@ -4,14 +4,14 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { FC, useEffect, useState } from "react";
 import { createConfig as createWagmiConfig, http, WagmiProvider, useAccount, Config, createStorage, cookieStorage, CreateConnectorFn } from "wagmi";
-import { mainnet, bsc, base, arbitrum, polygon, avalanche, optimism, fantom} from 'wagmi/chains'
+import { mainnet, bsc, base, arbitrum, polygon, avalanche, optimism, fantom } from 'wagmi/chains'
 import { injected, metaMask, safe, walletConnect, } from 'wagmi/connectors'
 import { Account } from "@/components/account";
 import { WalletOptions } from "@/components/wallet-options";
 import { Profile } from "@/components/profile";
 import { EVM, getChains, ChainType } from "@lifi/sdk";
 import { getWalletClient, switchChain } from "@wagmi/core";
-import { createConfig as createLifiConfig, config} from "@lifi/sdk"
+import { createConfig as createLifiConfig, config } from "@lifi/sdk"
 import { createClient } from "viem";
 
 const projectId = '<WALLETCONNECT_PROJECT_ID>'
@@ -39,7 +39,7 @@ const projectId = '<WALLETCONNECT_PROJECT_ID>'
 //     }),
 // })
 
-const connectors: CreateConnectorFn[] = [injected(),metaMask()];
+const connectors: CreateConnectorFn[] = [injected(), metaMask()];
 
 export const wagmiConfig: Config = createWagmiConfig({
   chains: [mainnet, arbitrum, optimism, polygon, base, bsc],
@@ -77,7 +77,7 @@ const ChainSync: FC = () => {
         console.error('Error loading chains:', error);
       }
     };
-    
+
     syncChains();
   }, []);
 
@@ -86,34 +86,34 @@ const ChainSync: FC = () => {
 
 
 function ConnectWallet() {
-    const { isConnected } = useAccount()
-    if (isConnected) return <>
-        <Profile />
-        <Account />
-    </>
-    return <WalletOptions />
+  const { isConnected } = useAccount()
+  if (isConnected) return <>
+    <Profile />
+    <Account />
+  </>
+  return <WalletOptions />
 }
 
 export function AppProviders({
-    children,
-    initialState,
+  children,
+  initialState,
 }: Readonly<{
-    children: React.ReactNode;
-    initialState?: any;
+  children: React.ReactNode;
+  initialState?: any;
 }>) {
-    const [client] = useState(() => new QueryClient());
-    console.log("🚀 ~ AppProviders ~ wagmiConfig:", wagmiConfig.state)
-    return (
+  const [client] = useState(() => new QueryClient());
+  console.log("🚀 ~ AppProviders ~ wagmiConfig:", wagmiConfig.state)
+  return (
+    <WagmiProvider config={wagmiConfig} initialState={initialState}>
+      <QueryClientProvider client={client}>
         <ThemeProvider>
-            <WagmiProvider config={wagmiConfig} initialState={initialState}>
-                <QueryClientProvider client={client}>
-                    <SwapProvider>
-                        <ChainSync />
-                        <ConnectWallet />
-                        {children}
-                    </SwapProvider>
-                </QueryClientProvider>
-            </WagmiProvider>
+          <SwapProvider>
+            <ChainSync />
+            <ConnectWallet />
+            {children}
+          </SwapProvider>
         </ThemeProvider>
-    );
+      </QueryClientProvider>
+    </WagmiProvider>
+  );
 }

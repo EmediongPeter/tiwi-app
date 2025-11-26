@@ -133,8 +133,8 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
   };
 
   return (
-    <div className="swap-wrapper">
-      <div className="swap-widget">
+    <div className="swap-wrapper max-w-xl px-4 mx-auto mr-auto ml-auto justify-center">
+      <div className="swap-widget mx-auto">
         {/* Header with Connect Wallet Button and Settings */}
         <div className="widget-header">
           <div className="header-top">
@@ -204,17 +204,25 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
                   <div className="theme-options">
                     <button
                       className={`theme-btn ${theme === 'dark' ? 'active' : ''}`}
-                      onClick={() => toggleTheme()}
+                      onClick={() => toggleTheme('dark')}
                     >
                       <span className="theme-icon">🌙</span>
                       <span>Dark</span>
                     </button>
                     <button
                       className={`theme-btn ${theme === 'light' ? 'active' : ''}`}
-                      onClick={() => toggleTheme()}
+                      onClick={() => toggleTheme('light')}
                     >
                       <span className="theme-icon">☀️</span>
                       <span>Light</span>
+                    </button>
+                    <button
+                      className={`theme-btn ${theme === 'light' ? 'active' : ''}`}
+                      // onClick={() => toggleTheme('light')}
+                      disabled
+                    >
+                      <span className="theme-icon">💻</span>
+                      <span>System</span>
                     </button>
                   </div>
                 </div>
