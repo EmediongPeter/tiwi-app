@@ -301,10 +301,11 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
           <label className="section-label">From</label>
           <div className="token-input-box">
             <div className="token-selector-group">
-              <button className="chain-token-selector">
-                <span className="placeholder-text">Select chain and token</span>
-                <span className="selector-icon">⬇</span>
-              </button>
+              <SelectorButton
+                selectedChain={selectedFromChain}
+                selectedToken={fromToken}
+                onClick={() => setShowFromModal(true)}
+              />
             </div>
             <div className="amount-input-group">
               <input
@@ -351,10 +352,11 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
           <label className="section-label">To</label>
           <div className="token-input-box">
             <div className="token-selector-group">
-              <button className="chain-token-selector">
-                <span className="placeholder-text">Select chain and token</span>
-                <span className="selector-icon">⬇</span>
-              </button>
+              <SelectorButton
+                selectedChain={selectedToChain}
+                selectedToken={toToken}
+                onClick={() => setShowToModal(true)}
+              />
             </div>
             <div className="amount-input-group">
               <input
@@ -369,6 +371,23 @@ export default function SwapInterface({ walletAddress }: SwapInterfaceProps) {
             </div>
           </div>
         </div>
+
+        {/* Chain Token Selector Modals */}
+        <ChainTokenSelectorModal
+          isOpen={showFromModal}
+          onClose={() => setShowFromModal(false)}
+          onSelect={handleFromChainTokenSelect}
+          selectedChain={selectedFromChain}
+          selectedToken={fromToken}
+        />
+
+        <ChainTokenSelectorModal
+          isOpen={showToModal}
+          onClose={() => setShowToModal(false)}
+          onSelect={handleToChainTokenSelect}
+          selectedChain={selectedToChain}
+          selectedToken={toToken}
+        />
 
         {/* Send Amount Section */}
         <div className="send-section">
