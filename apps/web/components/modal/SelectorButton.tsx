@@ -16,7 +16,8 @@ export function SelectorButton({
   onClick,
   label = 'Select Chain and Token',
 }: SelectorButtonProps) {
-  const hasSelection = selectedChain && selectedToken;
+  const hasSelection = selectedToken;
+  const chainName = selectedChain?.name || 'All Networks';
 
   return (
     <button
@@ -30,10 +31,10 @@ export function SelectorButton({
       <div className="flex items-center gap-2 flex-1 min-w-0">
         {hasSelection ? (
           <>
-            <span className="text-2xl">{selectedToken?.logo}</span>
+            <span className="text-2xl flex-shrink-0">{selectedToken?.logo}</span>
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-white text-sm">{selectedToken?.symbol}</p>
-              <p className="text-xs text-slate-400">{selectedChain?.name}</p>
+              <p className="text-xs text-slate-400">{chainName}</p>
             </div>
           </>
         ) : (
